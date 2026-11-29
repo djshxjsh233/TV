@@ -93,7 +93,7 @@ public class Config {
     public static Config vod() {
         Config item = AppDatabase.get().getConfigDao().findOne(0);
         if (item == null) {
-            item = create(0, "https://gitee.com/zy2zy7/lintv/raw/master/jk.json", "内置接口");
+            item = create(0, "https://ghfast.top/https://raw.githubusercontent.com/djshxjsh233/666/main/jk.txt", "内置接口");
             return item;
         }
         return item;
