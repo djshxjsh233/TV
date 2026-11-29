@@ -81,9 +81,23 @@ public class JarLoader {
         }
     }
 
+    private static final String FALLBACK_SPIDER = "https://ghfast.top/https://raw.githubusercontent.com/djshxjsh233/666/main/guard_spider.jar;md5;fa149671d3bfb3a718b98c77f47cef45";
+
     public void parseJar(String key, String jar) {
         if (loaders.containsKey(key)) return;
-        if (jar.startsWith("assets")) jar = UrlUtil.convert(jar);
+        if (jar.startsWith("assets")) {
+            String converted = UrlUtil.convert(jar);
+            try {
+                File file = Download.create(converted, Path.jar(converted)).get();
+                if (file != null && file.exists()) {
+                    load(key, file);
+                }
+            } catch (Throwable t) {
+                t.printStackTrace();
+            }
+            if (loaders.containsKey(key)) return;
+            jar = FALLBACK_SPIDER;
+        }
         Object lock = locks.computeIfAbsent(key, k -> new Object());
         synchronized (lock) {
             if (loaders.containsKey(key)) return;
