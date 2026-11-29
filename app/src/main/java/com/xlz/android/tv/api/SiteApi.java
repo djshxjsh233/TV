@@ -67,7 +67,7 @@ public class SiteApi {
         if (isSpider(site)) {
             Spider spider = site.recent().spider();
             boolean crash = Prefers.getBoolean("crash");
-            String home = crash ? "" : safeSpiderCall(spider::homeContent, "");
+            String home = crash ? "" : safeSpiderCall(() -> spider.homeContent(true), "");
             String video = crash ? "" : safeSpiderCall(spider::homeVideoContent, "");
             Prefers.put("crash", false);
             SpiderDebug.log("home", home);
