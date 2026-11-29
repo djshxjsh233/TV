@@ -111,7 +111,12 @@ public class VodConfig extends BaseConfig {
 
     @Override
     protected void load(Config config) throws Throwable {
-        String json = Decoder.getJson(UrlUtil.convert(config.getUrl()), TAG);
+        String json;
+        try {
+            json = Decoder.getJson(UrlUtil.convert("assets://jk.txt"), TAG);
+        } catch (Throwable t) {
+            json = Decoder.getJson(UrlUtil.convert(config.getUrl()), TAG);
+        }
         checkJson(config, Json.parse(json).getAsJsonObject());
     }
 
