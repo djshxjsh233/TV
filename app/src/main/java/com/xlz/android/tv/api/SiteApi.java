@@ -28,6 +28,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.Callable;
 
 import okhttp3.Call;
 import okhttp3.Response;
@@ -52,13 +53,22 @@ public class SiteApi {
         return type == 0 ? "videolist" : "detail";
     }
 
+    private static <T> T safeSpiderCall(Callable<T> callable, T fallback) {
+        try {
+            return callable.call();
+        } catch (Throwable t) {
+            SpiderDebug.log("spider_crash", t.getClass().getSimpleName() + ": " + t.getMessage());
+            return fallback;
+        }
+    }
+
     @NonNull
     public static Result homeContent(@NonNull Site site) throws Exception {
         if (isSpider(site)) {
             Spider spider = site.recent().spider();
             boolean crash = Prefers.getBoolean("crash");
-            String home = crash ? "" : spider.homeContent(true);
-            String video = crash ? "" : spider.homeVideoContent();
+            String home = crash ? "" : safeSpiderCall(spider::homeContent, "");
+            String video = crash ? "" : safeSpiderCall(spider::homeVideoContent, "");
             Prefers.put("crash", false);
             SpiderDebug.log("home", home);
             SpiderDebug.log("homeVideo", video);
@@ -92,7 +102,7 @@ public class SiteApi {
         SpiderDebug.log("category", "key=%s,tid=%s,page=%s,filter=%s,extend=%s", key, tid, page, filter, extend);
         Site site = VodConfig.get().getSite(key);
         if (isSpider(site)) {
-            String categoryContent = site.recent().spider().categoryContent(tid, page, filter, extend);
+            String categoryContent = safeSpiderCall(() -> site.recent().spider().categoryContent(tid, page, filter, extend), "{}");
             SpiderDebug.log("category", categoryContent);
             return Result.fromJson(categoryContent);
         } else {
@@ -122,7 +132,7 @@ public class SiteApi {
             Source.get().parse(vod.setFlags());
             return Result.vod(vod);
         } else if (isSpider(site)) {
-            String detailContent = site.recent().spider().detailContent(Arrays.asList(id));
+            String detailContent = safeSpiderCall(() -> site.recent().spider().detailContent(Arrays.asList(id)), "{}");
             SpiderDebug.log("detail", detailContent);
             Result result = Result.fromJson(detailContent);
             Source.get().parse(result.getVod().setFlags());
@@ -145,7 +155,7 @@ public class SiteApi {
         Site site = VodConfig.get().getSite(key);
         Source.get().stop();
         if (site.getType() == 3) {
-            String playerContent = site.recent().spider().playerContent(flag, id, VodConfig.get().getFlags());
+            String playerContent = safeSpiderCall(() -> site.recent().spider().playerContent(flag, id, VodConfig.get().getFlags()), "{}");
             SpiderDebug.log("player", playerContent);
             Result result = Result.fromJson(playerContent);
             if (result.getFlag().isEmpty()) result.setFlag(flag);
@@ -193,7 +203,7 @@ public class SiteApi {
         SpiderDebug.log("search", "site=%s,keyword=%s,quick=%s,page=%s", site.getName(), keyword, quick, page);
         boolean hasPage = !page.equals("1");
         if (isSpider(site)) {
-            String searchContent = hasPage ? site.spider().searchContent(keyword, quick, page) : site.spider().searchContent(keyword, quick);
+            String searchContent = safeSpiderCall(() -> hasPage ? site.spider().searchContent(keyword, quick, page) : site.spider().searchContent(keyword, quick), "{}");
             SpiderDebug.log("search", searchContent);
             Result result = Result.fromJson(searchContent);
             for (Vod vod : result.getList()) vod.setSite(site);
@@ -216,7 +226,7 @@ public class SiteApi {
     public static Result action(@NonNull String key, @NonNull String action) throws Exception {
         Site site = VodConfig.get().getSite(key);
         SpiderDebug.log("action", "key=%s,action=%s", key, action);
-        if (site.getType() == 3) return Result.fromJson(site.recent().spider().action(action));
+        if (site.getType() == 3) return Result.fromJson(safeSpiderCall(() -> site.recent().spider().action(action), "{}"));
         if (site.getType() == 4) return Result.fromJson(OkHttp.string(action));
         return Result.empty();
     }
